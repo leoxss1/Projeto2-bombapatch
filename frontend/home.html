@@ -32,7 +32,14 @@
         </nav>
 
         <div class="header-actions">
-            <a class="login-link" href="login.html">Entrar</a>
+            <a class="login-link" id="linkEntrar" href="login.html">Entrar</a>
+            <div class="area-usuario" id="areaUsuario" style="display: none;">
+                <div class="usuario-info">
+                    <span class="usuario-nome" id="usuarioNome"></span>
+                    <span class="usuario-tipo" id="usuarioTipo"></span>
+                </div>
+                <button type="button" class="btn-sair" id="btnSair">Sair</button>
+            </div>
             <a class="cart-button" href="carrinho.html">
                 <span aria-hidden="true">🛍</span> Meu Carrinho
             </a>
@@ -272,6 +279,7 @@
         </a>
         <p>Feito com carinho 💗</p>
     </footer>
+    <script src="sessao.js"></script>
     <script src="carrinho.js"></script>
     <script src="catalogo.js"></script>
 
