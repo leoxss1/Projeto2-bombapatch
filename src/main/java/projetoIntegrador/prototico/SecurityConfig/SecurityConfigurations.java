@@ -34,6 +34,14 @@ public class SecurityConfigurations {
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
 
+                // SWAGGER (documentação da API)
+                .requestMatchers(
+                    "/swagger-ui.html",
+                    "/swagger-ui/**",
+                    "/v3/api-docs",
+                    "/v3/api-docs/**"
+                ).permitAll()
+
                 // VISUALIZAÇÃO DE PRODUTOS
                 .requestMatchers(HttpMethod.GET, "/api/produtos", "/api/produtos/**").permitAll()
 
@@ -85,6 +93,9 @@ public class SecurityConfigurations {
 
                 // GERENCIAMENTO DE USUÁRIOS - SOMENTE ADMIN
                 .requestMatchers(HttpMethod.GET, "/api/usuarios", "/api/usuarios/**")
+                    .hasRole("ADMIN")
+
+                .requestMatchers(HttpMethod.PATCH, "/api/usuarios/*/tipo")
                     .hasRole("ADMIN")
 
                 .requestMatchers(HttpMethod.PUT, "/api/usuarios/**")

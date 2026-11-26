@@ -1,11 +1,14 @@
 package projetoIntegrador.prototico.controller;
 
+import projetoIntegrador.prototico.dto.AtualizarTipoUsuarioRequest;
+import projetoIntegrador.prototico.dto.CadastroUsuarioRequest;
 import projetoIntegrador.prototico.repository.*;
 import projetoIntegrador.prototico.model.*;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -44,23 +47,28 @@ public class UsuarioController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Cadastro público: sempre cria CLIENTE
+    // Cadastro público: sempre cria CLIENTE (o tipo é definido depois pelo admin)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Usuario criar(@RequestBody @Valid Usuario usuario) {
+    public Usuario criar(@RequestBody @Valid CadastroUsuarioRequest dados) {
 
-        if (repository.findByEmail(usuario.getEmail()).isPresent()) {
+        String email = dados.email().trim().toLowerCase();
+
+        if (repository.findByEmail(email).isPresent()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Este e-mail já está cadastrado"
             );
         }
 
-        usuario.setSenha(
-                passwordEncoder.encode(usuario.getSenha())
+        Usuario usuario = new Usuario(
+                dados.nome(),
+                dados.telefone(),
+                email,
+                passwordEncoder.encode(dados.senha()),
+                dados.endereco(),
+                TipoUsuario.CLIENTE
         );
-
-        usuario.setTipoUsuario(TipoUsuario.CLIENTE);
 
         return repository.save(usuario);
     }
@@ -88,6 +96,45 @@ public class UsuarioController {
         );
 
         return repository.save(usuarioExistente);
+    }
+
+    // Alteração do tipo (CLIENTE / VENDEDOR) - somente ADMIN (ver SecurityConfigurations)
+    @PatchMapping("/{id}/tipo")
+    public Usuario alterarTipo(
+            @PathVariable Long id,
+            @RequestBody @Valid AtualizarTipoUsuarioRequest dados,
+            @AuthenticationPrincipal Usuario logado) {
+
+        if (dados.tipoUsuario() == TipoUsuario.ADMIN) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Somente os tipos CLIENTE e VENDEDOR podem ser atribuídos"
+            );
+        }
+
+        if (logado != null && id.equals(logado.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Você não pode alterar o tipo da sua própria conta"
+            );
+        }
+
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Usuário não encontrado"
+                ));
+
+        if (usuario.getTipoUsuario() == TipoUsuario.ADMIN) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Não é possível alterar o tipo de um administrador"
+            );
+        }
+
+        usuario.setTipoUsuario(dados.tipoUsuario());
+
+        return repository.save(usuario);
     }
 
     @DeleteMapping("/{id}")

@@ -10,7 +10,6 @@ formulario.addEventListener("submit", async function(event) {
     const telefone = document.getElementById("telefone").value;
     const email = document.getElementById("email").value;
     const endereco = document.getElementById("endereco").value;
-    const tipoUsuario = document.getElementById("tipoUsuario").value;
     const senha = document.getElementById("senha").value;
     const confirmarSenha = document.getElementById("confirmarSenha").value;
 
@@ -26,7 +25,6 @@ formulario.addEventListener("submit", async function(event) {
         telefone: telefone,
         email: email,
         endereco: endereco,
-        tipoUsuario: tipoUsuario,
         senha: senha
     };
 

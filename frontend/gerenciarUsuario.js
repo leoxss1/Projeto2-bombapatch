@@ -104,11 +104,37 @@ function listarUsuarios(usuarios) {
 
         const tipoCelula = document.createElement("td");
 
-        const tipoSpan = document.createElement("span");
-        tipoSpan.className = `tipo tipo-${tipo}`;
-        tipoSpan.textContent = tipo;
+        const ehContaAtual = String(usuario.id) === String(usuarioLogado.id);
 
-        tipoCelula.appendChild(tipoSpan);
+        if (tipo === "ADMIN" || ehContaAtual) {
+
+            // Administradores e a própria conta não podem ter o tipo alterado.
+            const tipoSpan = document.createElement("span");
+            tipoSpan.className = `tipo tipo-${tipo}`;
+            tipoSpan.textContent = tipo;
+
+            tipoCelula.appendChild(tipoSpan);
+
+        } else {
+
+            const seletor = document.createElement("select");
+            seletor.className = `seletor-tipo tipo-${tipo}`;
+
+            [["CLIENTE", "Cliente"], ["VENDEDOR", "Vendedor"]].forEach(([valor, rotulo]) => {
+                const opcao = document.createElement("option");
+                opcao.value = valor;
+                opcao.textContent = rotulo;
+                seletor.appendChild(opcao);
+            });
+
+            seletor.value = tipo;
+
+            seletor.addEventListener("change", () => {
+                alterarTipo(usuario.id, usuario.nome, tipo, seletor);
+            });
+
+            tipoCelula.appendChild(seletor);
+        }
 
         const acoes = document.createElement("td");
 
@@ -139,6 +165,58 @@ function listarUsuarios(usuarios) {
 
         listaUsuarios.appendChild(linha);
     });
+}
+
+// Altera o tipo (CLIENTE / VENDEDOR) de um usuário.
+async function alterarTipo(id, nome, tipoAnterior, seletor) {
+
+    const novoTipo = seletor.value;
+
+    if (novoTipo === tipoAnterior) {
+        return;
+    }
+
+    seletor.disabled = true;
+
+    try {
+
+        const resposta = await fetch(`${API_URL}/${id}/tipo`, {
+            method: "PATCH",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ tipoUsuario: novoTipo })
+        });
+
+        if (resposta.status === 401) {
+            throw new Error("Sua sessão expirou. Faça login novamente.");
+        }
+
+        if (resposta.status === 403) {
+            throw new Error("Você não possui permissão para alterar o tipo de usuário.");
+        }
+
+        if (!resposta.ok) {
+            throw new Error("Não foi possível alterar o tipo do usuário.");
+        }
+
+        exibirMensagem(
+            `${nome} agora é ${novoTipo === "VENDEDOR" ? "Vendedor" : "Cliente"}.`,
+            "sucesso"
+        );
+
+        // Recarrega a lista para refletir o estado real do servidor.
+        await carregarUsuarios();
+
+    } catch (erro) {
+
+        // Desfaz a seleção visual em caso de erro.
+        seletor.value = tipoAnterior;
+        seletor.disabled = false;
+
+        exibirMensagem(erro.message, "erro");
+    }
 }
 
 // Exclui um usuário.
