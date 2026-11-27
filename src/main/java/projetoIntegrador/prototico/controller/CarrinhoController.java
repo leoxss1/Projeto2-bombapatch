@@ -4,12 +4,14 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.validation.Valid;
 import projetoIntegrador.prototico.model.Carrinho;
 import projetoIntegrador.prototico.model.Produto;
+import projetoIntegrador.prototico.model.Usuario;
 import projetoIntegrador.prototico.repository.CarrinhoRepository;
 import projetoIntegrador.prototico.repository.ProdutoRepository;
 
@@ -36,20 +38,25 @@ public class CarrinhoController {
     }
 
     @GetMapping
-    public List<Carrinho> listar() {
-        return carrinhoRepository.findAll();
+    public List<Carrinho> listar(@AuthenticationPrincipal Usuario logado) {
+        return carrinhoRepository.findByUsuario_Id(exigirLogado(logado).getId());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Carrinho> buscarPorId(@PathVariable Long id) {
-        return carrinhoRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public Carrinho buscarPorId(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario logado) {
+
+        return buscarItemDoUsuario(id, logado);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Carrinho criar(@RequestBody @Valid Carrinho carrinho) {
+    public Carrinho criar(
+            @RequestBody @Valid Carrinho carrinho,
+            @AuthenticationPrincipal Usuario logado) {
+
+        exigirLogado(logado);
 
         if (carrinho.getProduto() == null ||
                 carrinho.getProduto().getId() == null) {
@@ -74,6 +81,8 @@ public class CarrinhoController {
             );
         }
 
+        carrinho.setId(null);
+        carrinho.setUsuario(logado);
         carrinho.setProduto(produto);
         carrinho.setPrecoUni(produto.getPreco());
         carrinho.setSubTotal(
@@ -86,13 +95,10 @@ public class CarrinhoController {
     @PutMapping("/{id}")
     public Carrinho atualizar(
             @PathVariable Long id,
-            @RequestBody @Valid Carrinho carrinho) {
+            @RequestBody @Valid Carrinho carrinho,
+            @AuthenticationPrincipal Usuario logado) {
 
-        Carrinho existente = carrinhoRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Item não encontrado."
-                ));
+        Carrinho existente = buscarItemDoUsuario(id, logado);
 
         if (carrinho.getQuantidade() < 1) {
             throw new ResponseStatusException(
@@ -126,17 +132,39 @@ public class CarrinhoController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+    public ResponseEntity<Void> excluir(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario logado) {
 
-        if (!carrinhoRepository.existsById(id)) {
+        Carrinho item = buscarItemDoUsuario(id, logado);
+
+        carrinhoRepository.delete(item);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    // Garante que existe um usuário autenticado.
+    private Usuario exigirLogado(Usuario logado) {
+
+        if (logado == null) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Item não encontrado."
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuário não autenticado."
             );
         }
 
-        carrinhoRepository.deleteById(id);
+        return logado;
+    }
 
-        return ResponseEntity.noContent().build();
+    // Busca um item somente se ele pertencer ao usuário logado.
+    // Item de outro usuário é tratado como inexistente (404).
+    private Carrinho buscarItemDoUsuario(Long id, Usuario logado) {
+
+        return carrinhoRepository
+                .findByIdAndUsuario_Id(id, exigirLogado(logado).getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Item não encontrado."
+                ));
     }
 }

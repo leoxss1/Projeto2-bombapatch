@@ -1,6 +1,7 @@
 
 package projetoIntegrador.prototico.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -21,6 +22,13 @@ public class Carrinho {
     @ManyToOne
     @JoinColumn(name = "produto_id")
     private Produto produto;
+
+    // Dono do item: cada usuário enxerga somente o próprio carrinho.
+    // Não é serializado no JSON nem aceito vindo do cliente.
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "usuario_id")
+    private Usuario usuario;
 
     @Min(1)
     private int quantidade;
@@ -48,6 +56,14 @@ public class Carrinho {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Usuario getUsuario() {
+        return usuario;
+    }
+
+    public void setUsuario(Usuario usuario) {
+        this.usuario = usuario;
     }
 
     public Produto getProduto() {

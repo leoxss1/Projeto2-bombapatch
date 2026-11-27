@@ -10,10 +10,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -52,7 +55,21 @@ public class UsuarioController {
     @ResponseStatus(HttpStatus.CREATED)
     public Usuario criar(@RequestBody @Valid CadastroUsuarioRequest dados) {
 
+        // A senha é limitada a 72 bytes pelo BCrypt (acentos e símbolos ocupam mais de 1 byte)
+        if (dados.senha().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A senha é muito longa. Use no máximo 72 caracteres, evitando muitos acentos ou símbolos."
+            );
+        }
+
         String email = dados.email().trim().toLowerCase();
+
+        // Padroniza o telefone: (11) 91234-5678 ou (11) 1234-5678
+        String digitos = dados.telefone().replaceAll("\\D", "");
+        String telefone = digitos.length() == 11
+                ? "(%s) %s-%s".formatted(digitos.substring(0, 2), digitos.substring(2, 7), digitos.substring(7))
+                : "(%s) %s-%s".formatted(digitos.substring(0, 2), digitos.substring(2, 6), digitos.substring(6));
 
         if (repository.findByEmail(email).isPresent()) {
             throw new ResponseStatusException(
@@ -62,11 +79,11 @@ public class UsuarioController {
         }
 
         Usuario usuario = new Usuario(
-                dados.nome(),
-                dados.telefone(),
+                dados.nome().trim(),
+                telefone,
                 email,
                 passwordEncoder.encode(dados.senha()),
-                dados.endereco(),
+                dados.endereco().trim(),
                 TipoUsuario.CLIENTE
         );
 
@@ -149,5 +166,23 @@ public class UsuarioController {
         }
 
         repository.deleteById(id);
+    }
+
+    // Devolve as mensagens de validação em texto simples para o front exibir
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<String> tratarValidacao(MethodArgumentNotValidException ex) {
+
+        String mensagem = ex.getBindingResult().getFieldErrors().stream()
+                .map(erro -> erro.getDefaultMessage())
+                .distinct()
+                .collect(Collectors.joining(" "));
+
+        return ResponseEntity.badRequest().body(mensagem);
+    }
+
+    // Devolve o motivo (ex.: "Este e-mail já está cadastrado") no corpo da resposta
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<String> tratarStatus(ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode()).body(ex.getReason());
     }
 }

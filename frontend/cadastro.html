@@ -12,11 +12,9 @@
 
 <body>
 
-   
-
     <div class="cadastro-container">
 
-    
+
         <div class="cadastro-left">
 
             <div class="decoracao">
@@ -44,7 +42,7 @@
         </div>
 
 
-        
+
         <div class="cadastro-right">
 
             <div class="form-card">
@@ -58,7 +56,7 @@
                 </p>
 
 
-                <form id="cadastroForm">
+                <form id="cadastroForm" novalidate>
 
 
                     <!-- NOME COMPLETO -->
@@ -83,7 +81,7 @@
                             </span>
 
 
-                            <input type="text" id="nome" name="nome" placeholder="Seu nome completo" required>
+                            <input type="text" id="nome" name="nome" placeholder="Seu nome completo" maxlength="100" required>
 
                         </div>
 
@@ -124,7 +122,7 @@
 
 
                             <input type="tel" id="telefone" name="telefone" placeholder="(00) 00000-0000" maxlength="15"
-                                required>
+                                inputmode="numeric" autocomplete="tel" required>
 
                         </div>
 
@@ -158,7 +156,8 @@
                             </span>
 
 
-                            <input type="email" id="email" name="email" placeholder="seu@email.com" required>
+                            <input type="email" id="email" name="email" placeholder="seu@email.com" maxlength="254"
+                                autocomplete="email" required>
 
                         </div>
 
@@ -189,16 +188,11 @@
                             </span>
 
                             <input type="text" id="endereco" name="endereco" placeholder="Rua, número, bairro e cidade"
-                                required>
+                                maxlength="255" required>
 
                         </div>
 
                     </div>
-
-                    <!-- TIPO DE USUÁRIO -->
-                    
-
-                    
 
 
                     <!-- SENHA -->
@@ -225,8 +219,8 @@
                             </span>
 
 
-                            <input type="password" id="senha" name="senha" placeholder="Mínimo 6 caracteres"
-                                minlength="6" required>
+                            <input type="password" id="senha" name="senha" placeholder="Mín. 8 caracteres, com letras e números"
+                                minlength="8" maxlength="72" autocomplete="new-password" required>
 
 
                             <!-- ÍCONE DO OLHO -->
@@ -269,7 +263,7 @@
                             </span>
 
                             <input type="password" id="confirmarSenha" name="confirmarSenha"
-                                placeholder="Digite sua senha novamente" required>
+                                placeholder="Digite sua senha novamente" maxlength="72" autocomplete="new-password" required>
 
                         </div>
 
@@ -293,7 +287,7 @@
         </div>
     </div>
 
-     <script src="cadastro.js"></script>
+    <script src="cadastro.js"></script>
 </body>
 
 </html>
