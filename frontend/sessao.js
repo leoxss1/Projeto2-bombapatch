@@ -37,7 +37,29 @@
         window.location.replace("login.html");
     }
 
+    // Mostra no menu apenas o que o perfil do usuário pode acessar.
+    function aplicarPermissoesMenu(usuario) {
+
+        const tipo = usuario ? usuario.tipoUsuario : null;
+
+        const linkProdutos = document.getElementById("linkGerenciarProdutos");
+        const linkUsuarios = document.getElementById("linkGerenciarUsuarios");
+
+        // Produtos: ADMIN e VENDEDOR
+        if (linkProdutos) {
+            linkProdutos.style.display =
+                (tipo === "ADMIN" || tipo === "VENDEDOR") ? "" : "none";
+        }
+
+        // Usuários: somente ADMIN
+        if (linkUsuarios) {
+            linkUsuarios.style.display = tipo === "ADMIN" ? "" : "none";
+        }
+    }
+
     function iniciar() {
+
+        aplicarPermissoesMenu(obterUsuarioLogado());
 
         const linkEntrar = document.getElementById("linkEntrar");
         const areaUsuario = document.getElementById("areaUsuario");

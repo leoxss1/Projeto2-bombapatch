@@ -8,6 +8,26 @@
     <title>Gerenciar produtos | Gostosuras da Karla</title>
 
     <link rel="stylesheet" href="gerenciarProdutos.css">
+    <script>
+    // Somente ADMIN e VENDEDOR podem acessar esta página.
+    (function () {
+        let usuario = null;
+
+        try {
+            usuario = JSON.parse(sessionStorage.getItem("usuarioLogado"));
+        } catch (erro) {
+            usuario = null;
+        }
+
+        const permitido = usuario &&
+            (usuario.tipoUsuario === "ADMIN" || usuario.tipoUsuario === "VENDEDOR");
+
+        if (!permitido) {
+            alert("Acesso permitido somente para administradores e vendedores.");
+            window.location.replace("home.html");
+        }
+    })();
+</script>
 </head>
 
 <body>
